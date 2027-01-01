@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Kaboo</title>
+<meta name="claude:search" content="Kaboo, a memory card game like Cabo or Cambio for 2 to 6 players. Peek at your cards, swap for lower ones, snap matches and call Kaboo when you think you have the lowest hand. Teal table, pink starburst card backs, yellow buttons.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Nunito:wght@600;800;900&display=swap">
+<style>
+:root{color-scheme:light;--table:#0f4c5c;--deep:#0a3540;--felt:#17616f;--pink:#ff8fab;--hot:#e0527a;--lemon:#ffe066;--ink:#16252b;--pale:#e8f4f2}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--table);color:#fff;font:600 16px/1.45 Nunito,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+h1,h2{font-family:"Bowlby One",Impact,sans-serif;font-weight:400;line-height:1.05;margin:0}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.b{border:0;border-radius:12px;min-height:46px;padding:8px 18px;font-weight:900;background:var(--felt);color:#fff}
+.b.main{background:var(--lemon);color:var(--ink)}
+.b.snap{background:var(--pink);color:var(--ink)}
+.b.on{background:#fff;color:var(--ink)}
+.b:disabled{opacity:.4;cursor:default}
+input,select{background:#fff;color:var(--ink);border:0;border-radius:12px;min-height:46px;padding:8px 14px;font-size:16px;font-weight:800;width:100%}
+#app{max-width:760px;margin:auto;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;padding:10px 12px 14px}
+.card{--w:54px;width:var(--w);height:calc(var(--w)*1.38);border-radius:calc(var(--w)*.14);border:0;padding:0;background:#fff;color:#1b1b2b;display:grid;place-items:center;position:relative;font-weight:900;line-height:1;box-shadow:0 2px 0 #0005}
+.card.down{background:repeating-conic-gradient(var(--pink) 0 15deg,var(--hot) 0 30deg);border:calc(var(--w)*.07) solid #fff}
+.card.down::after{content:"";width:38%;aspect-ratio:1;border-radius:50%;background:var(--lemon)}
+.card.hole{background:none;box-shadow:none;border:2px dashed #ffffff40}
+.card.red{color:#d6245f}
+.card b{font-size:calc(var(--w)*.46)}.card i{font-style:normal;font-size:calc(var(--w)*.4)}
+.card.jk b{font-size:calc(var(--w)*.25)}
+.card.ok{outline:3px solid var(--lemon);outline-offset:1px}
+.card.pick{outline:4px solid #fff;outline-offset:1px;transform:translateY(-4px)}
+.card.fx{outline:4px solid var(--pink);outline-offset:1px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* home */
+.home{margin:auto;width:100%;max-width:400px;display:grid;gap:14px;text-align:center}
+.home h1{position:relative;font-size:72px;color:var(--lemon)}
+.fan{height:170px;position:relative;margin:10px 0 4px}
+.fan::before{content:"";position:absolute;left:50%;top:50%;width:270px;height:270px;transform:translate(-50%,-50%);background:repeating-conic-gradient(var(--felt) 0 10deg,transparent 0 20deg);border-radius:50%}
+.fan .card{--w:84px;position:absolute;left:calc(50% - 42px);top:24px;transform-origin:50% 130%}
+.row{display:flex;gap:10px}.row>*{flex:1}
+.panel{background:var(--deep);border-radius:18px;padding:16px;display:grid;gap:10px;text-align:left}
+.err{color:var(--lemon);min-height:1.4em;margin:0}
+/* lobby */
+.code{font:400 60px/1 "Bowlby One",Impact,sans-serif;letter-spacing:6px;color:var(--lemon);text-align:center}
+.who{display:flex;align-items:center;gap:10px;padding:6px 0}.who span{flex:1}
+.who .b{min-height:44px;padding:4px 14px}
+label.opt{display:flex;gap:12px;align-items:center;min-height:44px}label.opt input{width:24px;min-height:24px;height:24px;flex:none}label.opt select{width:120px;margin-left:auto}
+/* table */
+header{display:flex;gap:8px;align-items:center;margin-bottom:8px}header span{flex:1}header .b{min-height:44px;padding:4px 14px}
+.opps{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.seat{background:var(--deep);border-radius:14px;padding:7px 8px 9px;border:3px solid transparent;flex:0 1 auto;min-width:100px}
+.seat.turn{border-color:var(--lemon)}
+.seat .nm{display:flex;gap:8px;justify-content:space-between;font-size:14px;font-weight:800;margin-bottom:5px;white-space:nowrap}
+.seat .nm em{font-style:normal;color:var(--lemon)}
+.hand{display:grid;grid-template-rows:auto auto;justify-content:center;gap:6px}
+.opps .card{--w:36px}
+.mid{display:flex;justify-content:center;align-items:end;gap:22px;margin:12px 0 8px;text-align:center;font-size:13px;font-weight:800}
+.mid .card{--w:62px;margin:0 auto 5px}
+.say{text-align:center;min-height:2.9em;font-size:14px;color:#c9e2e0}.say p{margin:0}.say p:last-child{color:#fff;font-weight:800}
+.me{margin-top:auto;position:sticky;bottom:0;background:var(--table);padding-bottom:6px}
+.prompt{background:#fff;color:var(--ink);border-radius:16px;padding:10px 14px;text-align:center;font-weight:800;margin:6px 0 10px}
+.prompt .btns{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:8px}.prompt .btns:empty{display:none}
+.prompt .b:not(.main):not(.snap){background:var(--table)}
+.mine{display:flex;gap:14px;justify-content:center;align-items:center}
+.mine .seat{padding:10px 14px 12px}.mine .card{--w:58px}
+.mine.many .card{--w:44px}
+.bigsnap{width:96px;height:96px;border-radius:50%;border:0;background:var(--pink);color:var(--ink);font:400 21px "Bowlby One",Impact,sans-serif;box-shadow:0 5px 0 var(--hot);flex:none}
+.bigsnap.on{background:#fff;transform:translateY(4px);box-shadow:none}.bigsnap:disabled{opacity:.35}
+.bar{height:6px;background:var(--hot);border-radius:3px;margin-top:8px;transform-origin:0 50%;animation:shrink linear forwards}@keyframes shrink{to{transform:scaleX(0)}}
+/* results */
+.res{display:grid;gap:10px;margin:14px 0}
+.res .line{background:var(--deep);border-radius:14px;padding:10px 12px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:center}
+.res .low{outline:3px solid var(--lemon)}
+.res .cards{display:flex;flex-wrap:wrap;gap:5px;grid-column:1/-1}.res .card{--w:34px}
+.res strong{font-size:22px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#fff;color:var(--ink);border-radius:12px;padding:10px 18px;font-weight:800;box-shadow:0 4px 18px #0008;z-index:9;width:max-content;max-width:90vw;text-align:center}
+.boom{position:fixed;inset:0;display:grid;place-items:center;text-align:center;z-index:8;pointer-events:none;background:repeating-conic-gradient(var(--pink) 0 10deg,var(--hot) 0 20deg);animation:boom 1.7s ease-in forwards}
+.boom h2{font-size:min(20vw,130px);color:var(--lemon);text-shadow:0 6px 0 var(--ink)}.boom p{font-size:20px;font-weight:900;background:var(--ink);padding:4px 14px;border-radius:10px}
+@keyframes boom{0%{transform:scale(.2);opacity:0}15%,75%{transform:none;opacity:1}100%{opacity:0}}
+dialog{border:0;border-radius:18px;max-width:520px;width:calc(100% - 24px);max-height:88vh;overflow:auto;padding:20px;color:var(--ink);background:#fff}
+dialog::backdrop{background:#0009}dialog h2{font-size:28px;margin-bottom:8px}dialog h3{margin:14px 0 2px;font-size:17px}dialog p,dialog ul{margin:0 0 6px}dialog ul{padding-left:20px}
+dialog .who .b{background:var(--table)}
+[hidden]{display:none!important}
+@media(max-width:600px){.crowd header{margin-bottom:5px}.crowd .opps{gap:6px}.crowd .opps .card{--w:28px}.crowd .opps .hand{gap:4px 8px}.crowd .opps .seat{padding:3px 7px 6px}.crowd .opps .nm{margin-bottom:2px}
+.crowd .play{display:flex;align-items:center;justify-content:center;gap:14px}.crowd .mid{margin:8px 0 2px;gap:12px;flex:none}.crowd .mid .card{--w:46px;margin-bottom:2px}.crowd .say{text-align:left;flex:1;max-width:190px;font-size:13px;line-height:1.3}
+.crowd .prompt{padding:7px 8px;margin:4px 0 7px}.crowd .prompt .b{min-height:44px;padding:6px 12px}.crowd .prompt .btns{margin-top:4px;gap:6px}.crowd .mine .card{--w:46px}.crowd .mine .seat{padding:5px 12px 8px}}
+@media(max-width:420px){.opps .card{--w:32px}.mine{gap:10px}.bigsnap{width:84px;height:84px;font-size:18px}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="toast" class="toast" role="status" hidden></div>
+<div id="boom" class="boom" hidden><div><h2>KABOO!</h2><p></p></div></div>
+<dialog id="rules">
+<h2>How to play</h2>
+<p>Finish each round with the lowest total in front of you.</p>
+<h3>Card values</h3>
+<ul><li>Red King: negative 2</li><li>Joker: 0</li><li>Ace: 1</li><li>2 through 10: face value</li><li>Jack, Queen and black King: 20</li></ul>
+<h3>Start</h3>
+<p>Everyone gets 4 cards face down. Memorize your bottom two. You only see them once.</p>
+<h3>Your turn</h3>
+<ul><li>Draw from the deck, then swap it for one of your cards or discard it.</li><li>Or take the top discard and swap it for one of your cards.</li><li>Or call Kaboo. Everyone else gets one last turn, and your cards are locked so nobody can touch them.</li></ul>
+<h3>Powers</h3>
+<p>These work when you draw the card from the deck and discard it. You can always pass.</p>
+<ul><li>7 or 8: look at one of your own cards</li><li>9 or 10: look at someone else's card</li><li>Jack or Queen: trade one of your cards with someone else's, no looking</li><li>Any King: look at someone else's card, then decide whether to trade for it</li></ul>
+<h3>Snapping</h3>
+<ul><li>Any time a card matches the top discard, tap SNAP and then the card. Only the first snap counts.</li><li>A snapped pair is locked. Nobody can pick it up.</li><li>Snap someone else's card and you give them one of yours.</li><li>A wrong snap costs you 2 extra cards.</li></ul>
+<h3>Scoring</h3>
+<p>If you call Kaboo and someone beats you, add 10 points. Scores carry over each round. When someone reaches the limit, the lowest total wins the game.</p>
+<button class="b main" data-k="closeRules">Got it</button>
+</dialog>
+<dialog id="menu"></dialog>
+<script src="game.js"></script>
+<script>
+{
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
+const PRACTICE_ONLY = !!window.KABOO_PRACTICE_ONLY;
+const SUIT = { H: '♥', D: '♦', S: '♠', C: '♣' };
+const NAMES = { A: 'Ace', J: 'Jack', Q: 'Queen', K: 'King', JK: 'Joker' };
+const SUITN = { H: 'hearts', D: 'diamonds', S: 'spades', C: 'clubs' };
+const store = {
+  get(k) { try { return localStorage.getItem('kaboo.' + k); } catch (e) { return null; } },
+  set(k, v) { try { v === null ? localStorage.removeItem('kaboo.' + k) : localStorage.setItem('kaboo.' + k, v); } catch (e) { /* private mode */ } },
+};
+
+let S = null;            // what the server says I can see
+let link = null;         // { act(a), stop() }
+let sel = {};            // my half finished choice: snap, take, mine, theirs
+let selKey = '', flash = [], flashN = null, lastCaller = null, callEnd = 0, err = '', busy = false;
+
+// ---------- connections ----------
+async function post(url, body) {
+  let r, j;
+  try { r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); j = await r.json(); }
+  catch (e) { throw new Error('Cannot reach the game server. Try again in a moment.'); }
+  if (!r.ok) throw new Error(j.error || 'Something went wrong');
+  return j;
+}
+function online(code, token) {
+  store.set('seat', JSON.stringify({ code, token }));
+  const es = new EventSource('/api/events?code=' + encodeURIComponent(code) + '&token=' + encodeURIComponent(token));
+  es.onmessage = (e) => {
+    const v = JSON.parse(e.data);
+    if (v.gone) { stop(); err = 'That room has ended or you left it.'; render(); return; }
+    receive(v);
+  };
+  const awake = setInterval(() => { if (!document.hidden) fetch('/api/ping', { method: 'POST' }).catch(() => {}); }, 240000);
+  link = {
+    act: (a) => post('/api/act', { code, token, a }).catch((e) => toast(e.message)),
+    stop() { es.close(); clearInterval(awake); store.set('seat', null); },
+  };
+}
+function practice(bots, name) {
+  const g = new Kaboo.Game();
+  const me = g.addPlayer(name || 'You');
+  for (let i = 0; i < bots; i++) g.act(me.id, { t: 'addBot' }, Date.now());
+  const r = new Kaboo.Runner(g, () => receive(JSON.parse(JSON.stringify(g.view(me.id, Date.now())))));
+  link = { local: true, act: (a) => { try { r.act(me.id, a); } catch (e) { toast(e.message); } }, stop: () => r.stop() };
+  r.changed();
+}
+function stop() { if (link) link.stop(); link = null; S = null; sel = {}; lastCaller = null; flashN = null; }
+
+function receive(v) {
+  if (v.caller && v.caller !== lastCaller) boom(v.players.find((p) => p.id === v.caller));
+  lastCaller = v.caller;
+  if (flashN !== null && v.fx.n !== flashN) {
+    flash = v.fx.spots.map((s) => s.join()); const n = v.fx.n;
+    setTimeout(() => { if (flashN === n) { flash = []; render(); } }, 1800);
+  }
+  flashN = v.fx.n;
+  if (v.lastCallMs !== null) callEnd = Date.now() + v.lastCallMs;
+  S = v;
+  const k = [v.seq, v.turn, v.stage, v.phase, v.power && v.power.looked, v.give && v.give.from].join();
+  if (k !== selKey) { sel = {}; selKey = k; }
+  render();
+}
+let toastT;
+function toast(t) { $('toast').textContent = t; $('toast').hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { $('toast').hidden = true; }, 2600); }
+function boom(p) {
+  const b = $('boom'); b.querySelector('p').textContent = (p ? p.name : 'Someone') + ' called it. One last turn!';
+  b.hidden = true; void b.offsetWidth; b.hidden = false; setTimeout(() => { b.hidden = true; }, 1700);
+}
+
+// ---------- drawing ----------
+function cardHtml(c, key, cls, label) {
+  if (!c) return `<div class="card hole ${cls || ''}" ></div>`;
+  const red = c.r !== 'JK' && (c.s === 'H' || c.s === 'D');
+  const what = c.down ? 'face down card' : c.r === 'JK' ? 'Joker' : (NAMES[c.r] || c.r) + ' of ' + SUITN[c.s];
+  const inner = c.down ? '' : c.r === 'JK' ? '<b>JOKER</b>' : `<div style="text-align:center"><b>${c.r}</b><br><i>${SUIT[c.s]}</i></div>`;
+  const C = `card ${c.down ? 'down' : ''} ${red ? 'red' : ''} ${c.r === 'JK' ? 'jk' : ''} ${cls || ''}`;
+  return key ? `<button class="${C}" data-k="${key}" aria-label="${esc((label ? label + ', ' : '') + what)}">${inner}</button>` : `<div class="${C}" role="img" aria-label="${what}">${inner}</div>`;
+}
+const me = () => S.players.find((p) => p.id === S.you);
+const nameOf = (id) => { const p = S.players.find((x) => x.id === id); return p ? p.name : 'Someone'; };
+const playing = () => S.phase === 'play' || S.phase === 'lastcall';
+
+// What does tapping this card do right now? Returns a move, or null.
+function tapMeaning(pid, slot) {
+  const mine = pid === S.you, myTurn = S.turn === S.you && !S.give;
+  if (S.give && S.give.from === S.you) return mine ? () => link.act({ t: 'give', slot }) : null;
+  if (pid === S.caller) return null;
+  if (sel.snap) return () => { const seq = sel.snap; sel = {}; render(); link.act({ t: 'snap', pid, slot, seq }); };
+  if (!myTurn) return null;
+  if (S.stage === 'start' && sel.take && mine) return () => link.act({ t: 'take', slot });
+  if (S.stage === 'held' && mine) return () => link.act({ t: 'swap', slot });
+  if (S.stage === 'power') {
+    const k = S.power;
+    if (k.kind === 'own') return mine ? () => link.act({ t: 'peek', pid, slot }) : null;
+    if (k.kind === 'other' || (k.kind === 'king' && !k.looked)) return mine ? null : () => link.act({ t: 'peek', pid, slot });
+    if (k.kind === 'king') return mine ? () => link.act({ t: 'trade', mine: slot }) : null;
+    return () => {
+      if (mine) sel.mine = slot; else sel.theirs = { pid, slot };
+      if (sel.mine !== undefined && sel.theirs) link.act({ t: 'trade', mine: sel.mine, pid: sel.theirs.pid, slot: sel.theirs.slot });
+      render();
+    };
+  }
+  return null;
+}
+function handHtml(p) {
+  return '<div class="hand">' + p.hand.map((c, i) => {
+    const col = i < 2 ? i + 1 : i < 4 ? i - 1 : Math.floor(i / 2) + 1, row = i < 2 ? 1 : i < 4 ? 2 : (i % 2) + 1;
+    const can = c && playing() && tapMeaning(p.id, i);
+    const picked = (p.id === S.you && sel.mine === i) || (sel.theirs && sel.theirs.pid === p.id && sel.theirs.slot === i);
+    const cls = (picked ? 'pick ' : can ? 'ok ' : '') + (flash.includes(p.id + ',' + i) ? 'fx' : '');
+    return `<div style="grid-row:${row};grid-column:${col}">` + cardHtml(c, 'c:' + p.id + ':' + i, cls, (p.id === S.you ? 'your' : p.name) + ' card ' + (i + 1)) + '</div>';
+  }).join('') + '</div>';
+}
+function prompt() {
+  const mine = S.turn === S.you, B = (k, t, c) => `<button class="b ${c || ''}" data-k="${k}">${t}</button>`;
+  const has = me().hand.some(Boolean);
+  if (S.phase === 'peek') return me().ready ? ['Waiting for everyone to memorize their cards'] : ['Memorize your bottom two cards', B('ready', 'Got them', 'main')];
+  if (S.give) return S.give.from === S.you ? ['Nice snap! Tap one of your cards to give to ' + esc(nameOf(S.give.to))] : [esc(nameOf(S.give.from)) + ' is choosing a card to give away'];
+  if (sel.snap) return ['Tap the card that matches. A wrong one costs 2 cards.'];
+  if (S.phase === 'lastcall') return ['Last chance to snap before the reveal', '', Math.max(0, callEnd - Date.now())];
+  if (!mine) return ['Waiting on ' + esc(nameOf(S.turn))];
+  if (S.stage === 'start') {
+    if (sel.take) return ['Tap the card you want to replace', B('untake', 'Never mind')];
+    return ['Your turn!', B('draw', 'Draw', 'main') + (has && !S.pileLocked ? B('take', 'Take discard') : '') + (S.caller ? '' : B('kaboo', 'Call Kaboo'))];
+  }
+  if (S.stage === 'held') return [has ? 'Tap one of your cards to swap, or discard it' : 'You have no cards to swap', B('discard', 'Discard it', 'main')];
+  const k = S.power, W = B('waive', 'Pass');
+  if (k.kind === 'own') return ['Tap one of your cards to peek at it', W];
+  if (k.kind === 'other') return ["Tap someone else's card to peek at it", W];
+  if (k.kind === 'blind') return [sel.theirs ? 'Now tap your card to trade' : sel.mine !== undefined ? 'Now tap the card you want' : "Blind trade: tap your card and someone else's", W];
+  return k.looked ? ['Want it? Tap your card to trade for it', B('waive', 'Keep mine')] : ["King: tap someone else's card to look at it", W];
+}
+function table() {
+  const my = me(), at = S.players.indexOf(my), opps = S.players.slice(at + 1).concat(S.players.slice(0, at));
+  const [text, btns, ms] = prompt();
+  const mine = S.turn === S.you;
+  const tag = (p) => p.id === S.caller ? '<em>Kaboo!</em>' : !p.connected ? '<em>away</em>' : S.phase === 'peek' && p.ready ? '<em>ready</em>' : `<em>${p.score}</em>`;
+  return `<div class="${opps.length > 3 ? 'crowd' : ''}" style="flex:1;display:flex;flex-direction:column"><header><span>Round ${S.round}, playing to ${S.cfg.target}</span><button class="b" data-k="rules">Rules</button><button class="b" data-k="menu">Menu</button></header>
+  <section class="opps" aria-label="Other players">${opps.map((p) => `<div class="seat ${S.turn === p.id ? 'turn' : ''}"><div class="nm"><span>${esc(p.name)}</span>${tag(p)}</div>${handHtml(p)}</div>`).join('')}</section>
+  <div class="play"><section class="mid">
+    <div>${cardHtml(S.deck ? { down: true } : null, 'draw', mine && S.stage === 'start' && !sel.snap && !S.give ? 'ok' : '', 'Deck')}Deck ${S.deck}</div>
+    <div>${cardHtml(S.top, 'pile', sel.take ? 'pick' : mine && S.stage === 'held' ? 'ok' : '', 'Discard pile')}${S.pileLocked ? 'Snapped, locked' : 'Discard'}</div>
+    ${S.held ? `<div>${cardHtml(S.held, '', 'pick')}You drew</div>` : ''}
+  </section>
+  <section class="say" aria-live="polite">${S.log.slice(-2).map((t) => `<p>${esc(t)}</p>`).join('')}</section></div>
+  <section class="me"><div class="prompt">${text}<div class="btns">${btns || ''}</div>${ms ? `<div class="bar" style="animation-duration:${ms}ms"></div>` : ''}</div>
+  <div class="mine ${my.hand.length > 6 ? 'many' : ''}"><div class="seat ${mine ? 'turn' : ''}"><div class="nm"><span>${esc(my.name)}</span>${tag(my)}</div>${handHtml(my)}</div>
+  <button class="bigsnap ${sel.snap ? 'on' : ''}" data-k="snap" ${playing() && S.snapOpen && !S.give && S.caller !== S.you ? '' : 'disabled'}>${sel.snap ? 'Cancel' : 'SNAP'}</button></div></section></div>`;
+}
+function results() {
+  const R = S.results, rows = R.rows.slice().sort((a, b) => a.total - b.total), over = S.phase === 'gameOver';
+  return `<header><span></span><button class="b" data-k="rules">Rules</button><button class="b" data-k="menu">Menu</button></header>
+  <h1 style="font-size:38px;color:var(--lemon)">${over ? esc(R.winners.join(' and ')) + (R.winners.length > 1 ? ' tie!' : ' wins!') : 'Round ' + S.round + ' results'}</h1>
+  <div class="res">${rows.map((r) => {
+    const p = S.players.find((x) => x.id === r.id); if (!p) return '';
+    return `<div class="line ${r.low ? 'low' : ''}"><div><strong>${esc(r.name)}</strong><br>${r.cards} this round${r.penalty ? ', plus ' + r.penalty + ' for a missed Kaboo' : ''}</div><div style="text-align:right"><strong>${r.total}</strong><br>total</div><div class="cards">${p.hand.filter(Boolean).map((c) => cardHtml(c)).join('') || 'No cards left!'}</div></div>`;
+  }).join('')}</div>
+  ${S.canHost ? (over ? '<div class="row"><button class="b main" data-k="start">Play again</button><button class="b" data-k="lobby">Change players</button></div>' : '<button class="b main" data-k="next">Next round</button>') : '<p style="text-align:center">Waiting for the host to continue</p>'}`;
+}
+function peopleHtml() {
+  return S.players.map((p) => `<div class="who"><span>${esc(p.name)}${p.id === S.host ? ' (host)' : ''}${p.connected ? '' : ' (away)'}</span>${S.canHost && p.id !== S.you ? `<button class="b" data-k="rm:${p.id}">Remove</button>` : ''}</div>`).join('');
+}
+function lobby() {
+  const d = S.canHost ? '' : 'disabled';
+  return `<header><span></span><button class="b" data-k="rules">Rules</button><button class="b" data-k="leave">Leave</button></header>
+  <div class="home" style="text-align:left">${S.code ? `<div style="text-align:center">Room code<div class="code">${esc(S.code)}</div></div><button class="b main" data-k="copy">Copy invite link</button>` : ''}
+  <div class="panel"><strong>Players (${S.players.length} of 6)</strong>${peopleHtml()}${S.canHost && S.players.length < 6 ? '<button class="b" data-k="addBot">Add a computer player</button>' : ''}</div>
+  <div class="panel"><strong>Settings</strong>
+  <label class="opt">Play to <select data-cfg="target" ${d}>${[50, 75, 100].map((n) => `<option ${S.cfg.target === n ? 'selected' : ''}>${n}</option>`).join('')}</select></label></div>
+  ${S.canHost ? `<button class="b main" data-k="start" ${S.players.length < 2 ? 'disabled' : ''}>${S.players.length < 2 ? 'Waiting for players' : 'Deal the cards'}</button>` : '<p style="text-align:center">Waiting for the host to start</p>'}</div>`;
+}
+function home() {
+  const fan = [{ r: 'K', s: 'H' }, { down: true }, { down: true }, { r: 'A', s: 'S' }].map((c, i) => cardHtml(c).replace('role=', `style="transform:rotate(${i * 20 - 30}deg)" role=`)).join('');
+  const room = (new URLSearchParams(location.search).get('room') || '').slice(0, 4).toUpperCase();
+  return `<div class="home"><div class="fan" aria-hidden="true">${fan}</div><h1>Kaboo</h1>
+  <label><span style="position:absolute;clip-path:inset(50%)">Your name</span><input id="name" maxlength="14" autocomplete="off" placeholder="Your name" value="${esc(store.get('name') || '')}"></label>
+  ${PRACTICE_ONLY ? '' : `<div class="panel"><div class="row"><input id="code" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="Room code" aria-label="Room code" value="${esc(room)}"><button class="b ${room ? 'main' : ''}" data-k="join">Join</button></div>
+  <button class="b ${room ? '' : 'main'}" data-k="create">Start a new room</button></div>`}
+  <div class="panel"><strong>Practice against the computer</strong><div class="row"><select id="bots" aria-label="Number of computer players">${[1, 2, 3, 4, 5].map((n) => `<option value="${n}" ${n === 2 ? 'selected' : ''}>${n} opponent${n > 1 ? 's' : ''}</option>`).join('')}</select><button class="b ${PRACTICE_ONLY ? 'main' : ''}" data-k="practice">Play</button></div></div>
+  <p class="err" role="alert">${esc(err)}</p><button class="b" data-k="rules">How to play</button></div>`;
+}
+
+// Redrawing between finger down and finger up would eat the tap, so wait for the finger to lift.
+let down = false, waiting = false;
+function render() {
+  if (down) { waiting = true; return; }
+  const k = document.activeElement && document.activeElement.dataset && document.activeElement.dataset.k;
+  $('app').innerHTML = !S ? home() : S.phase === 'lobby' ? lobby() : S.phase === 'roundEnd' || S.phase === 'gameOver' ? results() : table();
+  if (k) { const el = $('app').querySelector('[data-k="' + CSS.escape(k) + '"]'); if (el) el.focus({ preventScroll: true }); }
+}
+const lift = () => { down = false; setTimeout(() => { if (waiting && !down) { waiting = false; render(); } }, 0); };
+addEventListener('pointerdown', (e) => { down = !!e.target.closest('button'); }, true);
+addEventListener('pointerup', lift, true); addEventListener('pointercancel', lift, true);
+
+// ---------- input ----------
+async function enter(url, body) {
+  if (busy) return; busy = true; err = '';
+  toast('Connecting. The first visit of the day can take a minute.');
+  try { const r = await post(url, body); online(r.code, r.token); } catch (e) { err = e.message; render(); }
+  $('toast').hidden = true; busy = false;
+}
+const DO = {
+  rules: () => $('rules').showModal(), closeRules: () => $('rules').close(),
+  create: (n) => enter('/api/create', { name: n }), join: (n) => enter('/api/join', { name: n, code: $('code').value }),
+  practice: (n) => { err = ''; practice(Number($('bots').value), n); },
+  copy: async () => {
+    const u = location.origin + location.pathname + '?room=' + S.code;
+    try { await navigator.clipboard.writeText(u); toast('Invite link copied'); } catch (e) { toast(u); }
+  },
+  leave: () => { const l = link; Promise.resolve(l.act({ t: 'leave' })).finally(() => { if (link === l) { stop(); render(); } }); },
+  menu: () => { $('menu').innerHTML = `<h2>Players</h2>${peopleHtml()}<div class="row" style="margin-top:12px"><button class="b main" data-k="closeMenu">Back to game</button><button class="b" data-k="quit">Leave game</button></div>`; $('menu').showModal(); },
+  closeMenu: () => $('menu').close(), quit: () => { $('menu').close(); DO.leave(); },
+  snap: () => { sel = sel.snap ? {} : { snap: S.seq }; render(); },
+  take: () => { sel = { take: true }; render(); }, untake: () => { sel = {}; render(); },
+  draw: () => { if (S.turn === S.you && S.stage === 'start') link.act({ t: 'draw' }); },
+  pile: () => { if (S.turn !== S.you) return; if (S.stage === 'held') link.act({ t: 'discard' }); else if (S.stage === 'start') { if (S.pileLocked) toast('That pair was snapped, so it cannot be picked up'); else DO.take(); } },
+};
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-k]'); if (!b || b.disabled) return;
+  const k = b.dataset.k;
+  if (k.startsWith('c:')) { const [, pid, slot] = k.split(':'); const f = playing() && tapMeaning(pid, Number(slot)); if (f) f(); return; }
+  if (k.startsWith('rm:')) { link.act({ t: 'remove', pid: k.slice(3) }); if ($('menu').open) $('menu').close(); return; }
+  if (DO[k]) { const n = $('name') ? $('name').value.trim() : ''; if (n) store.set('name', n); DO[k](n); return; }
+  link.act({ t: k });
+});
+document.addEventListener('change', (e) => {
+  const c = e.target.dataset && e.target.dataset.cfg; if (!c) return;
+  link.act({ t: 'config', [c]: Number(e.target.value) });
+});
+
+render();
+if (!PRACTICE_ONLY) try { const s = JSON.parse(store.get('seat')); if (s && s.code) online(s.code, s.token); } catch (e) { /* no saved seat */ }
+}
+</script>
+</body>
+</html>

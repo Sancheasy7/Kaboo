@@ -1,0 +1,9 @@
+{
+  "name": "kaboo-online",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Kaboo card game for 2 to 6 players",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=18" }
+}
